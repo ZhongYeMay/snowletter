@@ -30,7 +30,8 @@ if (fixture) {
 }
 const page=await owner.newPage();
 const friend=await guest.newPage();
-let id;
+let id,sessionModule;
+page.on('request',request=>{if(request.url().includes('/assets/pages-session-'))sessionModule=request.url()});
 try {
   await page.goto(site,{timeout:30000});
   await page.getByText('距离平安夜还有').waitFor({timeout:15000});
@@ -62,11 +63,11 @@ try {
   await friend.getByText('1 份祝福').waitFor();
   const wish=await friend.evaluate(async url=>(await (await fetch(url)).json()).ornaments[0].id,api+'/trees/'+id);
   await page.clock.setFixedTime(new Date('2040-01-01'));
-  const sealed=await page.evaluate(async ({endpoint,path})=>{
-    const module=[...performance.getEntriesByType('resource')].find(item=>item.name.includes('/pages-session-'));
-    const {pagesRequest}=await import(module.name);
+  assert.ok(sessionModule);
+  const sealed=await page.evaluate(async ({endpoint,path,module})=>{
+    const {pagesRequest}=await import(module);
     return (await pagesRequest(endpoint,path)).status;
-  },{endpoint:api.slice(0,-4),path:'/api/trees/'+id+'/private?wish='+wish});
+  },{endpoint:api.slice(0,-4),module:sessionModule,path:'/api/trees/'+id+'/private?wish='+wish});
   assert.equal(sealed,423);
   await page.getByText('来信已解锁').waitFor({timeout:30000});
   await page.getByRole('button',{name:'小猫',exact:true}).click();
