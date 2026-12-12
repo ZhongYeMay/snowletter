@@ -1,0 +1,1 @@
+{"imports":{"hono":"npm:hono@5.0.1","hono/body-limit":"npm:hono@5.0.1/body-limit","hono/cookie":"npm:hono@5.0.1/cookie"}}

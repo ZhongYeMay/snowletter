@@ -5,6 +5,18 @@ import {messages,locales,languageNames,ornaments,type Lang} from './i18n';
 import {Ornament} from './ornament';
 import './style.css';
 
+const pagesApi:string|undefined=import.meta.env.VITE_PAGES_API;
+const basePath=import.meta.env.BASE_URL;
+const asset=(path:string)=>basePath+path;
+const currentTree=()=>pagesApi?new URLSearchParams(location.search).get('tree')||'':location.pathname.match(/^\/t\/([^/]+)\/?$/)?.[1]||'';
+const treePath=(id:string)=>!id?basePath:pagesApi?basePath+'?tree='+encodeURIComponent(id):'/t/'+id;
+const pagesPrivacy={
+  zh:'GitHub Pages 版使用 IndexedDB 中的设备密钥识别树主人。',
+  ja:'GitHub Pages 版はブラウザに保存された端末キーでツリーの持ち主を確認します。',
+  en:'The GitHub Pages edition uses a browser-stored device key to recognize tree owners.',
+  ko:'GitHub Pages 버전에서는 브라우저에 저장된 기기 키로 트리 주인을 확인합니다.'
+};
+
 type Tree = {id:string; owner:string; name:string; welcome:string; theme:string; unlock_at:string; tz:string; show_names:boolean; server_now:string; managed:boolean; unlocked:boolean; count:number; pages:number; ornaments:Decoration[]};
 type Decoration = { id:string; kind:number; slot:number; sender:string|null };
 type Letter = { id:string; sender:string; body:string; created_at:string; read_at:string|null };
@@ -17,7 +29,7 @@ const supported=(value:string|null):value is Lang=>value!==null&&Object.hasOwn(m
 async function api<T>(path:string,body?:object):Promise<T>{
   let response:Response;
   try{
-    response=await fetch('/api'+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+    response=pagesApi?await (await import('./pages-session')).pagesRequest(pagesApi,'/api'+path,body===undefined?undefined:JSON.stringify(body)):await fetch('/api'+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
   }catch{throw new Error('offline')}
   if(!response.ok) throw new Error((await response.json().catch(()=>null))?.error || 'server');
   return response.json();
@@ -88,7 +100,7 @@ function App(){
   const [languageOpen,setLanguageOpen]=useState(false);
   const [modal,setModal]=useState<ModalName|null>(null);
   const [tree,setTree]=useState<Tree|null>(null);
-  const [id,setId]=useState(()=>location.pathname.match(/^\/t\/([^/]+)\/?$/)?.[1]||'');
+  const [id,setId]=useState(currentTree);
   const [mine,setMine]=useState<Pick<Tree,'id'|'owner'|'name'>[]>([]);
   const [page,setPage]=useState(0);
   const [base,setBase]=useState<{server:number;at:number}|null>(null);
@@ -116,7 +128,7 @@ function App(){
   const requestId=useRef('');
   const toastTimer=useRef(0);
   const flight=useRef(false);
-  const link=location.origin+'/t/'+id;
+  const link=location.origin+treePath(id);
   const now=base?base.server+Math.max(0,tick-base.at):null;
   const seconds=now===null?0:Math.max(0,Math.ceil((Date.parse(tree?.unlock_at||DEFAULT)-now)/1000));
   const unlocked=!!tree?.unlocked;
@@ -127,11 +139,11 @@ function App(){
   function show(name:ModalName){setError('');setModal(name)}
   function go(next:string){
     if(next===id){setModal(null);return}
-    history.pushState({},'',next?'/t/'+next:'/');
+    history.pushState({},'',treePath(next));
     setId(next);setTree(null);setLoadError('');setPage(0);setModal(null);
   }
   useEffect(()=>{
-    const change=()=>{setId(location.pathname.match(/^\/t\/([^/]+)\/?$/)?.[1]||'');setTree(null);setPage(0);setModal(null)};
+    const change=()=>{setId(currentTree());setTree(null);setPage(0);setModal(null)};
     addEventListener('popstate',change);return()=>removeEventListener('popstate',change);
   },[]);
   const calibrate=(server_now:string)=>{const at=performance.now();setBase({server:Date.parse(server_now),at});setTick(at)};
@@ -208,7 +220,7 @@ function App(){
     const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;
     const c=canvas.getContext('2d');if(!c||!tree)return;
     const load=(src:string)=>new Promise<HTMLImageElement>((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src});
-    const [bg,code]=await Promise.all([load('/assets/snow-night.webp'),load(qr)]);
+    const [bg,code]=await Promise.all([load(asset('assets/snow-night.webp')),load(qr)]);
     c.fillStyle='#0b1028';c.fillRect(0,0,1080,1920);
     const crop=bg.height*1080/1520;
     c.drawImage(bg,Math.min(bg.width-crop,bg.width*.74-crop/2),0,crop,bg.height,0,0,1080,1520);
@@ -250,7 +262,7 @@ function App(){
     <main className={'stage '+(id?'tree-stage':'home-stage')} onClick={()=>languageOpen&&setLanguageOpen(false)}>
       <div className="landscape" aria-hidden="true"/><div className="shade" aria-hidden="true"/><div className="tree-glow" aria-hidden="true"/><Snow active={motion&&!reduceMotion}/>
       <header className="topbar">
-        <a className="brand" href="/" onClick={e=>{e.preventDefault();go('')}}><span className="brand-icon"><TreePine size={23} strokeWidth={1.6}/><Sparkles size={10}/></span><span>SnowLetter<small>聖夜の手紙</small></span></a>
+        <a className="brand" href={basePath} onClick={e=>{e.preventDefault();go('')}}><span className="brand-icon"><TreePine size={23} strokeWidth={1.6}/><Sparkles size={10}/></span><span>SnowLetter<small>聖夜の手紙</small></span></a>
         <div className="top-actions">
           {mine.length>0&&<button className="nav-button mine" onClick={()=>show('mine')}><TreePine size={15}/>{t.mine}</button>}
           <div className="lang-wrap"><button className="nav-button" aria-expanded={languageOpen} onClick={e=>{e.stopPropagation();setLanguageOpen(!languageOpen)}}><Globe2 size={16}/><span>{languageNames[lang]}</span><ChevronDown size={12}/></button>
@@ -287,7 +299,7 @@ function App(){
       <div className="scene-caption"><span/><Snowflake size={13}/>{t[(tree?.theme||'village') as 'village'|'rose'|'starlight']}</div>
     </main>
     <footer className="footer"><span><Snowflake size={15}/> <b>SnowLetter</b><span className="footer-divider"/> {t.built}</span><div><button onClick={()=>show('privacy')}>{t.privacy}</button><button onClick={()=>show('about')}>{t.about}</button><span>© 2026 SnowLetter</span></div></footer>
-    <audio ref={audio} preload="none" loop><source src="/assets/music.ogg" type="audio/ogg"/><source src="/assets/music.mp3" type="audio/mpeg"/></audio>
+    <audio ref={audio} preload="none" loop><source src={asset('assets/music.ogg')} type="audio/ogg"/><source src={asset('assets/music.mp3')} type="audio/mpeg"/></audio>
     {toast&&<div className="toast" role="status"><Sparkles size={16}/>{toast}</div>}
     {modal&&<Dialog title={dialogTitles[modal]} closeLabel={t.close} close={()=>{setModal(null);if(modal==='recovery')setRecovery('')}}>
       {error&&<p className="error" role="alert">{label(error)}</p>}
@@ -330,11 +342,11 @@ function App(){
       </div>}
       {modal==='all'&&<div className="fields letter">{letters.length===0&&!busy&&<p>{t.empty}</p>}{letters.map(l=><details key={l.id} onToggle={e=>{if(e.currentTarget.open&&!l.read_at)void api('/trees/'+id+'/read/'+l.id,{}).then(()=>setLetters(rows=>rows.map(row=>row.id===l.id?{...row,read_at:new Date().toISOString()}:row))).catch(()=>say(t.server))}}><summary>{l.sender||({zh:'匿名',en:'Anonymous',ja:'匿名',ko:'익명'}[lang])} · {l.read_at?t.read:t.unread}</summary><article><small>{date(l.created_at)}</small><p>{l.body}</p></article></details>)}
         <div className="dialog-actions"><button className="secondary" disabled={!letterPage||busy} onClick={()=>void run(()=>listLetters(letterPage-1))}>{t.previous}</button><button className="secondary" disabled={letters.length<100||busy} onClick={()=>void run(()=>listLetters(letterPage+1))}>{t.next}</button><button className="secondary" disabled={busy} onClick={()=>void run(async()=>saveText(JSON.stringify(await api<Letter[]>('/trees/'+id+'/private?export=1'),null,2),'SnowLetter-wishes.json'))}>{t.export}</button></div></div>}
-      {modal==='privacy'&&<p>{t.privacyText}</p>}
+      {modal==='privacy'&&<p>{pagesApi?pagesPrivacy[lang]+' '+t.privacyText.replace(/^[^。.]+[。.]\s*/, ''):t.privacyText}</p>}
       {modal==='about'&&<p>{t.aboutText}</p>}
       {modal==='sound'&&<div className="fields"><button className="secondary" onClick={()=>void toggleMusic()} aria-pressed={music}>{music?<Music2 size={18}/>:<VolumeX size={18}/>} {t.music}</button><label>{t.volume}<input type="range" min="0" max="1" step=".01" value={volume} onChange={e=>setVolume(+e.target.value)}/></label><label className="check"><input type="checkbox" checked={motion} onChange={e=>{setMotion(e.target.checked);pref('motion',e.target.checked?'on':'off')}}/>{t.motion}</label></div>}
     </Dialog>}
   </div>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);
-if(import.meta.env.PROD&&'serviceWorker'in navigator)void navigator.serviceWorker.register('/sw.js');
+if(import.meta.env.PROD&&'serviceWorker'in navigator)void navigator.serviceWorker.register(asset('sw.js'));

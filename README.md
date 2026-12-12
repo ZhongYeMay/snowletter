@@ -57,3 +57,11 @@ Playwright 会运行独立的应用实例，并在 `artifacts/` 输出截图、�
 另一种同源部署方式使用 Sites Worker 承载页面。Worker 经 HTTPS 调用 Supabase Edge Function，创建、查阅和更新数据仍走上述同一套 PostgreSQL 业务逻辑。使用 `supabase/ops/edge-proxy.sql` 建立桥接校验表。桥接随机值放在 Sites 的 `SNOWLETTER_BRIDGE` Secret，数据库只保存其 SHA-256 散列。Sites 的 `SNOWLETTER_API` 指向已部署的函数 URL。启用公开访问前，从不同会话验证写入与拆信权限。
 
 本地构建后，`node hosting/sites/package.mjs <输出目录> <Site ID>` 会生成 Sites 的发布文件。Node 服务器与容器部署仍可独立使用。
+
+### GitHub Pages
+
+在仓库 **Settings → Pages → Build and deployment** 中将 Source 设为 **GitHub Actions**。运行仓库中的 GitHub Pages 工作流后，前端预期地址为 `https://zhongyemay.github.io/snowletter/`。工作流从 `main` 构建适用于项目子目录的页面和资源。分享链接通过 `?tree=<公开 ID>` 打开，因此刷新树页面也走真实的 Pages 首页。
+
+Pages 版调用独立的 Supabase Edge Function，沿用现有 PostgreSQL 表和数据库时间。先运行 `supabase/ops/pages.sql`，再部署 `supabase/functions/snowletter-pages`。该函数仅允许配置中的 Pages 来源，跨域请求不携带 Cookie。管理请求由 IndexedDB 中不可导出的 P-256 私钥签名，服务端验证请求内容、有效时间和一次性编号。原站管理 Cookie 无法跨域使用，可以在 Pages 树页面使用原恢复密钥恢复。同一 GitHub Pages 用户域名下的项目共享浏览器的来源边界。
+
+可以在启用 Pages 后使用 `node tests/pages-smoke.mjs` 检查正式入口。若 Pages 暂未启用，先构建 Pages 版本，然后用 `PAGES_FIXTURE=1 node tests/pages-smoke.mjs` 在 Chromium 中加载本地构建文件，同时访问真实 Supabase API。该模式不会证明公网 Pages 已上线。

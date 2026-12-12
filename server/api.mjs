@@ -3,7 +3,7 @@ import {Hono} from 'hono';
 import {bodyLimit} from 'hono/body-limit';
 import {getCookie,setCookie} from 'hono/cookie';
 
-export function createApi(db, {origin, previewOrigin, secret, secure, clientIp}) {
+export function createApi(db, {origin, previewOrigin, secret, secure, clientIp, pagesSession}) {
   const router = new Hono();
   const mount = method => (path, handler) => router[method](path, async c => {
     const req=c.get('api-request');
@@ -40,10 +40,10 @@ export function createApi(db, {origin, previewOrigin, secret, secure, clientIp})
       try {
         same=provided && (origin ? provided===origin : provided===previewOrigin || new URL(provided).host===new URL(c.req.url).host);
       } catch { /* malformed origin */ }
-      if (!same || c.req.header('sec-fetch-site')==='cross-site') throw fail(403,'origin');
+      if (!same || (!pagesSession && c.req.header('sec-fetch-site')==='cross-site')) throw fail(403,'origin');
       if (!/^application\/json(?:;|$)/i.test(c.req.header('content-type') || '')) throw fail(415,'invalid');
     }
-    const candidate=getCookie(c,'snowletter');
+    const candidate=pagesSession ? pagesSession(c) : getCookie(c,'snowletter');
     c.set('api-request',{
       session:safeToken(candidate)?candidate:token(),
       client:createHmac('sha256',secret).update(clientIp(c)||'local').digest('hex')
@@ -69,6 +69,7 @@ export function createApi(db, {origin, previewOrigin, secret, secure, clientIp})
       do update set expires_at=excluded.expires_at`,[id,hash(req.session)]);
   }
   function cookie(req,res) {
+    if(pagesSession)return;
     res.cookie('snowletter',req.session,{httpOnly:true,sameSite:'lax',secure,maxAge: 90*86400000,path:'/'});
   }
   async function tree(conn,req,owner=false,lock=false) {
