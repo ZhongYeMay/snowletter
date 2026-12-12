@@ -7,9 +7,9 @@ import pg from 'pg';
 
 const app = express();
 const prod = process.env.NODE_ENV === 'production';
-const origin = process.env.PUBLIC_ORIGIN;
+const origin = process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_URL;
 const previewOrigin = process.env.PREVIEW_ORIGIN;
-if (process.env.PUBLIC_ORIGIN && !process.env.DATABASE_URL) throw new Error('Set DATABASE_URL for the public deployment');
+if (origin && !process.env.DATABASE_URL) throw new Error('Set DATABASE_URL for the public deployment');
 const secret = process.env.RATE_SECRET || randomBytes(32);
 const migration = readFileSync(new URL('../supabase/migrations/20261212000000_snowletter.sql', import.meta.url), 'utf8');
 let db;
