@@ -111,6 +111,8 @@ legend{font-size:13px;margin-bottom:8px}
 .ornament-list button[aria-pressed=true]{background:#604263;border-color:var(--pink)}
 .letter-icon{width:56px;height:56px;justify-self:center;filter:drop-shadow(0 0 13px #f2b2c56b)}
 .letter-sender{overflow-wrap:anywhere}
+.letter .letter-time{margin:0;color:var(--sub)}
+.letter article .letter-time{margin:4px 0 10px}
 .letter article{background:#262944;padding:14px;border-radius:11px;overflow-wrap:anywhere}
 .letter small{display:block;color:var(--muted);margin:4px 0 10px}
 .letter article p{white-space:pre-wrap;color:var(--ink)}

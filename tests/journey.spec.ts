@@ -41,6 +41,9 @@ test('real browser captures and owner/guest journey',async({browser})=>{
  const visitorDialog=friend.getByRole('dialog');
  await expect(visitorDialog).toContainText('还在等待解锁');
  await expect(visitorDialog.getByText('冬日朋友',{exact:true})).toHaveCount(0);
+ const sentTime=await visitorDialog.locator('time').getAttribute('datetime');
+ expect(sentTime).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+ await expect(visitorDialog.locator('time')).toBeVisible();
  await page.keyboard.press('Escape');
  await page.getByRole('button',{name:'管理圣诞树'}).click();
  await page.getByLabel('公开挂饰上的昵称',{exact:true}).check();
@@ -49,6 +52,7 @@ test('real browser captures and owner/guest journey',async({browser})=>{
  await friend.reload();
  await friend.getByRole('button',{name:'小猫 · 冬日朋友',exact:true}).click();
  await expect(visitorDialog.getByText('冬日朋友',{exact:true})).toBeVisible();
+ await expect(visitorDialog.locator('time')).toHaveAttribute('datetime',sentTime!);
  await expect(visitorDialog).toContainText('还在等待解锁');
  await expect(visitorDialog).not.toContainText('愿你的冬天有暖灯，也有好消息。');
  await owner.close();await guest.close();

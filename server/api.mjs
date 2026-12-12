@@ -116,7 +116,7 @@ export function createApi(db, {origin, previewOrigin, secret, secure, clientIp, 
   app.get('/api/trees/:id',async(req,res)=>{
     const data=await tree(db,req);
     const page=Math.min(10000,Math.max(0,parseInt(req.query.page,10)||0));
-    const {rows}=await db.query(`select o.wish_id as id,o.kind,o.slot,case when $2 then nullif(w.sender,'') end as sender
+    const {rows}=await db.query(`select o.wish_id as id,o.kind,o.slot,w.created_at,case when $2 then nullif(w.sender,'') end as sender
       from ornaments o join wishes w on w.id=o.wish_id where w.tree_id=$1 and o.slot between $3 and $4 order by o.slot`, [data.id,data.show_names,page*100,page*100+99]);
     const stats=await one(db,`select count(*)::int as count, coalesce(max(o.slot)/100+1,1)::int as pages
       from wishes w join ornaments o on o.wish_id=w.id where w.tree_id=$1`,[data.id]);

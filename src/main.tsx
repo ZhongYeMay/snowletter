@@ -18,7 +18,7 @@ const pagesPrivacy={
 };
 
 type Tree = {id:string; owner:string; name:string; welcome:string; theme:string; unlock_at:string; tz:string; show_names:boolean; server_now:string; managed:boolean; unlocked:boolean; count:number; pages:number; ornaments:Decoration[]};
-type Decoration = { id:string; kind:number; slot:number; sender:string|null };
+type Decoration = { id:string; kind:number; slot:number; sender:string|null; created_at?:string };
 type Letter = { id:string; sender:string; body:string; created_at:string; read_at:string|null };
 type ModalName = 'create'|'mine'|'share'|'recovery'|'restore'|'wish'|'letter'|'all'|'settings'|'privacy'|'about'|'sound';
 const DEFAULT = '2026-12-24T12:00:00.000Z';
@@ -134,6 +134,7 @@ function App(){
   const unlocked=!!tree?.unlocked;
   const title=(row:Pick<Tree,'name'|'owner'>)=>row.name||row.owner+t.defaultName;
   const date=(value:string)=>new Intl.DateTimeFormat(locales[lang],{dateStyle:'long',timeStyle:'short',timeZone:(lang==='ja'?'Asia/Tokyo':lang==='ko'?'Asia/Seoul':lang==='zh'?'Asia/Shanghai':undefined)}).format(new Date(value));
+  const sentTime=(value:string)=><small className="letter-time">{t.sentAt} <time dateTime={value}>{date(value)}</time></small>;
   const label=(code:string)=>({key:t.badKey,sealed:t.sealed,origin:t.owner}[code]??(t[code as keyof typeof t]||t.server));
   function say(msg:string){setToast(msg);clearTimeout(toastTimer.current);toastTimer.current=window.setTimeout(()=>setToast(''),3200)}
   function show(name:ModalName){setError('');setModal(name)}
@@ -337,15 +338,16 @@ function App(){
         <button className="primary wide" disabled={busy}><Gift size={17}/>{t.send}</button>
       </form>}
       {modal==='letter'&&selected&&<div className="fields letter"><div className="letter-icon"><Ornament kind={selected.kind}/></div>
-        {letters.length?letters.map(l=><article key={l.id}><b>{l.sender||({zh:'匿名',en:'Anonymous',ja:'匿名',ko:'익명'}[lang])}</b><small>{date(l.created_at)}</small><p>{l.body}</p></article>):<>
+        {letters.length?letters.map(l=><article key={l.id}><b>{l.sender||({zh:'匿名',en:'Anonymous',ja:'匿名',ko:'익명'}[lang])}</b>{sentTime(l.created_at)}<p>{l.body}</p></article>):<>
           {publicSender&&<p className="letter-sender"><strong>{publicSender}</strong></p>}
+          {selected.created_at&&sentTime(selected.created_at)}
           <p>{busy?t.loading:unlocked?t.private:t.sealed}</p>
           {tree?.managed&&!tree.show_names&&!unlocked&&<small>{t.hiddenNames}</small>}
         </>}
         <div className="dialog-actions"><button className="secondary" disabled={busy} onClick={()=>void run(async()=>{await api('/trees/'+id+'/report/'+selected.id,{});say(t.reported)})}>{t.report}</button>
         {tree?.managed&&<button className="text-button danger" onClick={()=>void run(async()=>{if(!confirm(t.remove))return;await api('/trees/'+id+'/remove/'+selected.id,{});await loadTree();setModal(null)})}>{t.remove}</button>}</div>
       </div>}
-      {modal==='all'&&<div className="fields letter">{letters.length===0&&!busy&&<p>{t.empty}</p>}{letters.map(l=><details key={l.id} onToggle={e=>{if(e.currentTarget.open&&!l.read_at)void api('/trees/'+id+'/read/'+l.id,{}).then(()=>setLetters(rows=>rows.map(row=>row.id===l.id?{...row,read_at:new Date().toISOString()}:row))).catch(()=>say(t.server))}}><summary>{l.sender||({zh:'匿名',en:'Anonymous',ja:'匿名',ko:'익명'}[lang])} · {l.read_at?t.read:t.unread}</summary><article><small>{date(l.created_at)}</small><p>{l.body}</p></article></details>)}
+      {modal==='all'&&<div className="fields letter">{letters.length===0&&!busy&&<p>{t.empty}</p>}{letters.map(l=><details key={l.id} onToggle={e=>{if(e.currentTarget.open&&!l.read_at)void api('/trees/'+id+'/read/'+l.id,{}).then(()=>setLetters(rows=>rows.map(row=>row.id===l.id?{...row,read_at:new Date().toISOString()}:row))).catch(()=>say(t.server))}}><summary>{l.sender||({zh:'匿名',en:'Anonymous',ja:'匿名',ko:'익명'}[lang])} · {l.read_at?t.read:t.unread}</summary><article>{sentTime(l.created_at)}<p>{l.body}</p></article></details>)}
         <div className="dialog-actions"><button className="secondary" disabled={!letterPage||busy} onClick={()=>void run(()=>listLetters(letterPage-1))}>{t.previous}</button><button className="secondary" disabled={letters.length<100||busy} onClick={()=>void run(()=>listLetters(letterPage+1))}>{t.next}</button><button className="secondary" disabled={busy} onClick={()=>void run(async()=>saveText(JSON.stringify(await api<Letter[]>('/trees/'+id+'/private?export=1'),null,2),'SnowLetter-wishes.json'))}>{t.export}</button></div></div>}
       {modal==='privacy'&&<p>{pagesApi?pagesPrivacy[lang]+' '+t.privacyText.replace(/^[^。.]+[。.]\s*/, ''):t.privacyText}</p>}
       {modal==='about'&&<p>{t.aboutText}</p>}

@@ -61,7 +61,13 @@ try {
   await friend.getByText('1 份祝福').waitFor();
   await friend.reload();
   await friend.getByText('1 份祝福').waitFor();
-  const wish=await friend.evaluate(async url=>(await (await fetch(url)).json()).ornaments[0].id,api+'/trees/'+id);
+  const ornament=await friend.evaluate(async url=>(await (await fetch(url)).json()).ornaments[0],api+'/trees/'+id);
+  const wish=ornament.id;
+  await friend.getByRole('button',{name:'小猫',exact:true}).click();
+  const guestTime=friend.getByRole('dialog').locator('time');
+  await guestTime.waitFor();
+  assert.match(ornament.created_at,/^\d{4}-\d{2}-\d{2}T/);
+  assert.equal(Date.parse(await guestTime.getAttribute('datetime')),Date.parse(ornament.created_at));
   await page.clock.setFixedTime(new Date('2040-01-01'));
   assert.ok(sessionModule);
   const sealed=await page.evaluate(async ({endpoint,path,module})=>{
