@@ -257,6 +257,7 @@ function App(){
   }
   const tz=tree?.tz||(lang==='ja'?'Asia/Tokyo':lang==='ko'?'Asia/Seoul':lang==='zh'?'Asia/Shanghai':(Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'));
   const ornamentNames=ornaments[lang].split(lang==='en'?'|':' ');
+  const publicSender=tree?.show_names?tree.ornaments.find(ornament=>ornament.id===selected?.id)?.sender:null;
   const dialogTitles:Record<ModalName,string>={create:t.create,mine:t.mine,share:t.share,recovery:t.recovery,restore:t.restore,wish:t.message,letter:t.message,all:t.all,settings:t.settings,privacy:t.privacy,about:t.about,sound:t.music};
   return <div className={'app '+(tree?.theme||'village')+(motion?'':' still')}>
     <main className={'stage '+(id?'tree-stage':'home-stage')} onClick={()=>languageOpen&&setLanguageOpen(false)}>
@@ -336,7 +337,11 @@ function App(){
         <button className="primary wide" disabled={busy}><Gift size={17}/>{t.send}</button>
       </form>}
       {modal==='letter'&&selected&&<div className="fields letter"><div className="letter-icon"><Ornament kind={selected.kind}/></div>
-        {letters.length?letters.map(l=><article key={l.id}><b>{l.sender||({zh:'匿名',en:'Anonymous',ja:'匿名',ko:'익명'}[lang])}</b><small>{date(l.created_at)}</small><p>{l.body}</p></article>):<p>{busy?t.loading:unlocked?t.private:t.sealed}</p>}
+        {letters.length?letters.map(l=><article key={l.id}><b>{l.sender||({zh:'匿名',en:'Anonymous',ja:'匿名',ko:'익명'}[lang])}</b><small>{date(l.created_at)}</small><p>{l.body}</p></article>):<>
+          {publicSender&&<p className="letter-sender"><strong>{publicSender}</strong></p>}
+          <p>{busy?t.loading:unlocked?t.private:t.sealed}</p>
+          {tree?.managed&&!tree.show_names&&!unlocked&&<small>{t.hiddenNames}</small>}
+        </>}
         <div className="dialog-actions"><button className="secondary" disabled={busy} onClick={()=>void run(async()=>{await api('/trees/'+id+'/report/'+selected.id,{});say(t.reported)})}>{t.report}</button>
         {tree?.managed&&<button className="text-button danger" onClick={()=>void run(async()=>{if(!confirm(t.remove))return;await api('/trees/'+id+'/remove/'+selected.id,{});await loadTree();setModal(null)})}>{t.remove}</button>}</div>
       </div>}
