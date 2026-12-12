@@ -7,6 +7,9 @@ export default [
  ...tseslint.configs.recommended,
  {files:['src/**/*.{ts,tsx}'],languageOptions:{globals:globals.browser}},
  {files:['server/**/*.mjs','tests/**/*.{ts,mjs}','*.ts'],languageOptions:{globals:globals.node}},
+ {files:['hosting/sites/package.mjs'],languageOptions:{globals:globals.node}},
+ {files:['hosting/sites/worker.mjs'],languageOptions:{globals:{...globals.serviceworker,assets:'readonly'}}},
+ {files:['supabase/functions/**/*.ts'],languageOptions:{globals:{Deno:'readonly',Buffer:'readonly'}}},
  {files:['tests/performance.mjs'],languageOptions:{globals:globals.browser}},
  {files:['public/sw.js'],languageOptions:{globals:globals.serviceworker}},
  {rules:{'@typescript-eslint/no-unused-vars':['error',{argsIgnorePattern:'^_',varsIgnorePattern:'^_'}]}}

@@ -49,3 +49,9 @@ Playwright 会运行独立的应用实例，并在 `artifacts/` 输出截图、�
 ### 运行角色
 
 推荐使用 [专用运行角色](supabase/ops/runtime-role.sql)。由数据库所有者执行脚本后，以安全方式为此角色设置登录密码。运行角色不拥有数据库对象，不需要 Supabase 服务密钥，也不负责迁移。新部署验证数据库连接成功后才开始监听端口。Render 免费服务闲置后可能休眠，下一次访问会出现冷启动等待。
+
+### Sites 与 Supabase Edge Functions
+
+另一种同源部署方式使用 Sites Worker 承载页面。Worker 经 HTTPS 调用 Supabase Edge Function，创建、查阅和更新数据仍走上述同一套 PostgreSQL 业务逻辑。使用 `supabase/ops/edge-proxy.sql` 建立桥接校验表。桥接随机值放在 Sites 的 `SNOWLETTER_BRIDGE` Secret，数据库只保存其 SHA-256 散列。Sites 的 `SNOWLETTER_API` 指向已部署的函数 URL。启用公开访问前，从不同会话验证写入与拆信权限。
+
+本地构建后，`node hosting/sites/package.mjs <输出目录> <Site ID>` 会生成 Sites 的发布文件。Node 服务器与容器部署仍可独立使用。
