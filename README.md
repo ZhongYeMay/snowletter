@@ -2,6 +2,8 @@
 
 免登录圣诞树留言箱。访客可以挂上祝福，树主人使用浏览器中的管理会话，在约定时间拆信。
 
+[打开正式网站](https://snowletter.minecraft-2v.chatgpt.site) · [验证报告](VERIFICATION.md)
+
 ## 本地运行
 
 使用 Node.js 24。
