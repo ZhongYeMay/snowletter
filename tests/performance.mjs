@@ -35,6 +35,7 @@ try {
       });
       await page.goto(origin,{waitUntil:'networkidle'});
       await page.getByText('距离平安夜还有').waitFor();
+      await page.waitForFunction(()=>window.lcp>0 && performance.getEntriesByName('first-contentful-paint').length>0);
       const entry=await page.evaluate(()=>({
         lcpMs:Math.round(window.lcp),
         cls:Number(window.cls.toFixed(4)),
